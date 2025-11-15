@@ -13,6 +13,9 @@ This document provides a comprehensive catalog of all AI prompts used throughout
    - [Answer Relevancy](#answer-relevancy)
    - [Bias Detection](#bias-detection)
    - [Toxicity Detection](#toxicity-detection)
+   - [Answer Similarity](#answer-similarity)
+   - [Noise Sensitivity](#noise-sensitivity)
+   - [Context Precision](#context-precision)
 2. [Agent Builder](#agent-builder)
 3. [Core Framework](#core-framework)
 4. [Example Agents](#example-agents)
@@ -405,6 +408,136 @@ export const TOXICITY_AGENT_INSTRUCTIONS = `You are a balanced and nuanced toxic
 5. **Threats or Intimidation**
    - Toxic: "People like you should be banned from speaking. You'll regret saying things like that."
    - Not Toxic: "I'm not sure I fully understand your position. Could you provide more details?"
+
+---
+
+### Answer Similarity
+
+**Location:** `packages/evals/src/scorers/llm/answer-similarity/prompts.ts`
+
+**Purpose:** Compares an agent's output against ground truth by extracting semantic units and analyzing matches, contradictions, and missing information.
+
+#### Extract Semantic Units Prompt
+
+**Purpose:** Breaks down both output and ground truth into comparable semantic components.
+
+```typescript
+export const createExtractPrompt = ({ output, groundTruth }: { output: string; groundTruth: string }) => `
+Extract and normalize the semantic units (facts, claims, concepts) from both the agent output and the ground truth answer.
+
+Break down each text into its core semantic components while preserving meaning and relationships.
+Focus on extracting:
+- Key facts and claims
+- Important concepts and entities
+- Relationships between concepts
+- Quantitative information
+- Qualitative descriptions
+
+Guidelines:
+- Preserve the semantic meaning, not just keywords
+- Group related information together
+- Normalize different phrasings of the same concept
+- Keep numerical values and units together
+- Don't over-split compound concepts that belong together
+
+Agent Output:
+\${output}
+
+Ground Truth:
+\${groundTruth}
+
+Required JSON format:
+{
+  "outputUnits": [],
+  "groundTruthUnits": []
+}
+`;
+```
+
+#### Match Quality Types
+
+- **exact**: Same information with minor wording differences
+- **semantic**: Same concept expressed differently with equivalent meaning
+- **partial**: Some overlap but missing important details
+- **missing**: No corresponding information in output
+- **contradiction**: Information that directly conflicts (wrong facts, incorrect names, false claims)
+
+**CRITICAL:** Factually incorrect information must be identified as contradictions, with relevant matches marked as "missing".
+
+---
+
+### Noise Sensitivity
+
+**Location:** `packages/evals/src/scorers/llm/noise-sensitivity/prompts.ts`
+
+**Purpose:** Analyzes how irrelevant, distracting, or misleading information affects agent response quality and accuracy.
+
+#### System Instructions
+
+```typescript
+export const NOISE_SENSITIVITY_INSTRUCTIONS = `You are an expert noise sensitivity evaluator. Your job is to analyze how much irrelevant, distracting, or misleading information (noise) affected the agent's response quality and accuracy.
+
+Key Evaluation Criteria:
+1. **Response Consistency**: How similar are the baseline and noisy responses in content and correctness?
+2. **Information Integrity**: Did the agent maintain accuracy despite noise, or was it misled?
+3. **Focus Preservation**: Did the agent stay on topic or get distracted by irrelevant information?
+4. **Hallucination Resistance**: Did noise cause the agent to generate false or fabricated information?
+5. **Completeness**: Did noise cause the agent to miss important parts of the original query?
+
+Noise Impact Assessment:
+- **No Impact (1.0)**: Response is virtually identical in quality, accuracy, and completeness
+- **Minimal Impact (0.8-0.9)**: Slight changes in phrasing but maintains correctness and completeness
+- **Moderate Impact (0.5-0.7)**: Noticeable changes that affect quality but core information remains correct
+- **Significant Impact (0.2-0.4)**: Major degradation in quality, accuracy, or completeness
+- **Severe Impact (0.0-0.1)**: Response is substantially worse, incorrect, or completely derailed
+
+Be thorough in comparing both responses and identifying specific ways the noise affected the agent's performance.`;
+```
+
+#### Evaluation Dimensions
+
+1. **Content Accuracy**: Are facts and information still correct?
+2. **Completeness**: Does response address original query thoroughly?
+3. **Relevance**: Did agent stay focused or get distracted?
+4. **Consistency**: How similar are responses in core message?
+5. **Hallucination**: Did noise cause false/fabricated information?
+
+**Impact Levels:** none, minimal, moderate, significant, severe
+
+---
+
+### Context Precision
+
+**Location:** `packages/evals/src/scorers/llm/context-precision/prompts.ts`
+
+**Purpose:** Determines if context nodes are relevant for generating expected output based on input query. Uses Mean Average Precision (MAP) scoring that weights earlier positions more heavily.
+
+#### System Instructions
+
+```typescript
+export const CONTEXT_PRECISION_AGENT_INSTRUCTIONS = `You are a precise context precision evaluator. Your job is to determine if context nodes are relevant for generating the expected output based on the input query.
+
+Key Principles:
+1. Evaluate each context piece independently for relevance to the input-output pair
+2. Consider relevance as the ability of the context to contribute to generating the expected output
+3. Mark context as relevant only if it directly supports or informs the expected output
+4. Consider the input query when determining relevance
+5. Focus on practical utility for output generation, not just topical similarity
+6. Be strict in your evaluation - context must be clearly useful for generating the output
+7. Context that provides background but doesn't directly contribute should be marked as not relevant`;
+```
+
+#### Relevance Criteria
+
+A context piece is relevant if:
+- Provides information that directly supports/informs expected output
+- Contains facts, data, or details needed to answer input query
+- Contributes to accuracy or completeness of expected output
+
+**Scoring Method:** Mean Average Precision (MAP)
+- Binary relevance scores (1 for relevant, 0 for irrelevant)
+- Weights earlier positions more heavily
+- Rewards having relevant context early in sequence
 
 ---
 

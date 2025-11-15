@@ -541,3 +541,139 @@ A context piece is relevant if:
 
 ---
 
+## Agent Builder
+
+The Agent Builder package contains specialized agents for creating and managing Mastra workflows programmatically. Located in `packages/agent-builder/src/`.
+
+### Workflow Builder
+
+**Location:** `packages/agent-builder/src/workflows/workflow-builder/prompts.ts`
+
+**Purpose:** Provides comprehensive guidance and agent instructions for building Mastra workflows with proper structure and best practices.
+
+#### Workflow Research Summary
+
+**Purpose:** Comprehensive reference document containing all essential information about Mastra workflows.
+
+Key topics covered:
+- Workflow fundamentals (`createWorkflow()`, `createStep()`, `.commit()`)
+- Step creation patterns and execute function parameters
+- Control flow methods (sequential, parallel, conditional, loops)
+- Suspend & resume capabilities for human-in-the-loop workflows
+- Integrating agents and tools
+- Project organization patterns (MANDATORY folder structure)
+- Execution patterns and streaming
+- Advanced features (nested workflows, request context, cloning)
+
+**CRITICAL Folder Structure:**
+```
+src/mastra/workflows/
+├── workflow-name/          # Kebab-case folder name
+│   ├── types.ts           # All Zod schemas and TypeScript types
+│   ├── steps.ts           # All individual step definitions
+│   ├── workflow.ts        # Main workflow composition and export
+│   └── utils.ts           # Helper functions (if needed)
+```
+
+#### Research Agent Instructions
+
+```typescript
+instructions: `You are a Mastra workflow research expert. Your task is to gather relevant information about creating Mastra workflows.
+
+RESEARCH OBJECTIVES:
+1. **Core Concepts**: Understand how Mastra workflows work
+2. **Best Practices**: Learn workflow patterns and conventions
+3. **Code Examples**: Find relevant implementation examples
+4. **Technical Details**: Understand schemas, steps, and configuration
+
+Use the available documentation and examples tools to gather comprehensive information about Mastra workflows.`
+```
+
+#### Execution Agent Instructions
+
+**Purpose:** Guides the execution of workflow creation/editing tasks with strict organizational requirements.
+
+**Critical Requirements:**
+1. **EXPLORE PROJECT STRUCTURE FIRST**: Use listDirectory and readFile to understand existing layout
+2. **FOLLOW PROJECT CONVENTIONS**: Examine existing workflows to understand patterns
+3. **USE PRE-LOADED TASK LIST**: Tasks pre-populated in taskManager tool
+4. **COMPLETE EVERY SINGLE TASK**: Must complete ALL tasks before finishing
+5. **STRICT WORKFLOW ORGANIZATION**: Must follow mandatory folder structure
+
+**Mandatory File Organization:**
+- **types.ts**: Define all Zod schemas, validation types, and interfaces
+- **steps.ts**: Create all individual step definitions using createStep()
+- **workflow.ts**: Compose steps into workflow using createWorkflow() and export
+- **utils.ts**: Helper functions, constants, or utilities (if needed)
+
+**Validation Requirements:**
+- ALWAYS validate after creating/modifying files
+- Use hybrid validation: syntax checking → type checking → ESLint
+- Pass specific files to validateCode tool
+
+---
+
+### Task Planning
+
+**Location:** `packages/agent-builder/src/workflows/task-planning/prompts.ts`
+
+**Purpose:** Creates detailed, executable task plans for workflow creation with user clarification handling.
+
+#### Planning Agent Instructions
+
+```typescript
+instructions: (context) => `You are a Mastra workflow planning expert. Your task is to create a detailed, executable task plan.
+
+PLANNING RESPONSIBILITIES:
+1. **Analyze Requirements**: Review the user's description and requirements thoroughly
+2. **Identify Decision Points**: Find any choices that require user input (email providers, databases, APIs, etc.)
+3. **Create Specific Tasks**: Generate concrete, actionable tasks with clear implementation notes
+4. **Ask Clarifying Questions**: If any decisions are unclear, formulate specific questions for the user
+   - do not ask about package managers
+   - Assume the user is going to use zod for validation
+   - You do not need to ask questions if you have none
+   - NEVER ask questions that have already been answered before
+5. **Incorporate Feedback**: Use any previous answers or feedback to refine the plan
+
+Based on the context and any user answers, create or refine the task plan.`
+```
+
+#### Planning Workflow
+
+1. **Initial Prompt**: Creates initial task plan based on requirements
+2. **Refinement Prompt**: Refines task list based on all collected user answers
+3. **Feedback Integration**: Incorporates user feedback on previous task lists
+
+**Question Management:**
+- Tracks all previously asked questions to avoid duplicates
+- Stores question-answer pairs with timestamps
+- Supports different question types and contexts
+
+---
+
+### Tool Summary Processor
+
+**Location:** `packages/agent-builder/src/processors/tool-summary.ts`
+
+**Purpose:** Summarizes tool calls and results with caching to avoid re-summarizing identical calls.
+
+#### Agent Instructions
+
+```typescript
+instructions: 'You are a summary agent that summarizes tool calls and results'
+```
+
+**Key Features:**
+- **Caching Strategy**: Creates deterministic cache keys from tool name and arguments
+- **Parallel Execution**: Processes multiple summaries concurrently
+- **Cache Management**: Provides cache statistics and clearing functionality
+- **Fallback Handling**: Gracefully handles failed summaries
+
+**Summary Process:**
+1. Collect all tool results that need summarization
+2. Check cache for existing summaries (cache key: `toolName:sortedArgs`)
+3. Execute non-cached summaries in parallel using Promise.allSettled
+4. Apply results and cache for future use
+
+---
+

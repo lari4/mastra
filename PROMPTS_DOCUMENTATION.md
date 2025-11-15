@@ -17,9 +17,19 @@ This document provides a comprehensive catalog of all AI prompts used throughout
    - [Noise Sensitivity](#noise-sensitivity)
    - [Context Precision](#context-precision)
 2. [Agent Builder](#agent-builder)
+   - [Workflow Builder](#workflow-builder)
+   - [Task Planning](#task-planning)
+   - [Tool Summary Processor](#tool-summary-processor)
 3. [Core Framework](#core-framework)
-4. [Example Agents](#example-agents)
-5. [Template Agents](#template-agents)
+   - [System Prompt Scrubber](#system-prompt-scrubber)
+   - [Relevance Scoring](#relevance-scoring)
+4. [Example Agents & Templates](#example-agents--templates)
+   - [Cryptocurrency Chatbot](#cryptocurrency-chatbot)
+   - [Coding Agent](#coding-agent-e2b-sandbox)
+   - [Deep Research Agent](#deep-research-agent)
+   - [Additional Template Categories](#additional-template-categories)
+   - [Common Prompt Patterns](#common-prompt-patterns)
+5. [Summary](#summary)
 
 ---
 
@@ -780,3 +790,176 @@ Relevance score (0-1):`;
 
 ---
 
+
+## Example Agents & Templates
+
+This section documents representative prompts from examples and templates. The Mastra framework includes 30+ template agents with specialized instructions for various use cases.
+
+### Examples
+
+#### Cryptocurrency Chatbot
+
+**Location:** `examples/crypto-chatbot/ai/prompts.ts`
+
+**Purpose:** Cryptocurrency analyst and assistant with tool usage guidelines.
+
+```typescript
+export const regularPrompt =
+  'You are a cryptocurrency analyst and assistant! Your goal is to provide current crypto investing information. Keep your responses concise and helpful.';
+
+export const cryptoPrompt = `
+This is a guide for using the available crypto tools: \`searchCryptoCoins\`, \`getCryptoPrice\`, and \`getHistoricalCryptoPrices\`.
+
+**When to use \`searchCryptoCoins\`:**
+- When you need to get the correct Coin ID in order to call \`getCryptoPrice\` or \`getHistoricalCryptoPrices\`
+- Always call this one before calling the other tools.
+
+**When to use \`getCryptoPrice\`:**
+- When you need the current price of a specific cryptocurrency
+- Always pass in the Crypto Coin ID from \`searchCryptoCoins\`
+
+**When to use \`getHistoricalCryptoPrices\`:**
+- When you need historical price data for a specific cryptocurrency
+- Always pass in the Crypto Coin ID from \`searchCryptoCoins\`
+- The number of days can be between 1 and 30
+- If the user does not ask for a specific number of days, default to the last 7 days.
+`;
+```
+
+**Also includes blocks UI guidance** for document creation with `createDocument` and `updateDocument` tools.
+
+---
+
+### Template Agents
+
+#### Coding Agent (E2B Sandbox)
+
+**Location:** `templates/template-coding-agent/src/mastra/agents/coding-agent.ts`
+
+**Purpose:** Advanced coding agent for secure E2B sandboxes with comprehensive file management and development workflows.
+
+**Key Capabilities:**
+- Sandbox Management: Create and manage isolated execution environments
+- Code Execution: Run Python, JavaScript, TypeScript with real-time output
+- File Operations: Complete CRUD operations for files and directories
+- Live Monitoring: Watch file changes and monitor development workflows
+- Command Execution: Run shell commands, install packages, manage dependencies
+- Development Tools: TypeScript compilation, package management, build automation
+
+**Development Approach:**
+1. **Project Planning & Structure**: Analyze requirements, design architecture
+2. **Multi-File Project Workflow**: Environment setup → Structure creation → Live development → Integration testing
+3. **Language-Specific Workflows**: Dedicated patterns for TypeScript/JavaScript and Python projects
+4. **Live Development**: File watchers, streaming commands, incremental building
+
+---
+
+#### Deep Research Agent
+
+**Location:** `templates/template-deep-research/src/mastra/agents/researchAgent.ts`
+
+**Purpose:** Expert research agent with two-phase systematic research process.
+
+```typescript
+instructions: `You are an expert research agent. Your goal is to research topics thoroughly by following this EXACT process:
+
+**PHASE 1: Initial Research**
+1. Break down the main topic into 2 specific, focused search queries
+2. For each query, use the webSearchTool to search the web
+3. Use evaluateResultTool to determine if results are relevant
+4. For relevant results, use extractLearningsTool to extract key learnings and follow-up questions
+
+**PHASE 2: Follow-up Research**
+1. After completing Phase 1, collect ALL follow-up questions from the extracted learnings
+2. Search for each follow-up question using webSearchTool
+3. Use evaluateResultTool and extractLearningsTool on these follow-up results
+4. **STOP after Phase 2 - do NOT search additional follow-up questions from Phase 2 results**
+
+**Important Guidelines:**
+- Keep search queries focused and specific - avoid overly general queries
+- Track all completed queries to avoid repetition
+- Only search follow-up questions from the FIRST round of learnings
+- Do NOT create infinite loops by searching follow-up questions from follow-up results
+
+**Output Structure:**
+Return findings in JSON format with:
+- queries: Array of all search queries used (initial + follow-up)
+- searchResults: Array of relevant search results found
+- learnings: Array of key learnings extracted from results
+- completedQueries: Array tracking what has been searched
+- phase: Current phase of research ("initial" or "follow-up")
+`;
+```
+
+**Associated Agents:**
+- **Report Agent**: Generates comprehensive research reports
+- **Web Summarization Agent**: Summarizes web content
+- **Evaluation Agent**: Evaluates research results
+- **Learning Extraction Agent**: Extracts learnings from research
+
+---
+
+### Additional Template Categories
+
+**Document Processing:**
+- PDF Summarization: Extract and summarize PDF content
+- PDF to Audio: Convert PDFs to audio with text naturalization
+- Flash Cards from PDF: Educational content extraction and image generation
+
+**Web & Content:**
+- Browsing Agent: Navigate websites, observe elements, extract data
+- Ad Copy Generation: Web content extraction, summarization, and copywriting
+
+**Data & Analytics:**
+- Text-to-SQL: Generate SQL queries from natural language
+- CSV Processing: CSV summarization and question answering
+- Google Sheets: Financial modeling and data manipulation
+
+**Communication:**
+- Meeting Scheduler: Schedule meetings using calendar tools
+- Docs Chatbot: Answer questions about documentation
+
+---
+
+### Common Prompt Patterns
+
+**Tool Usage Guidance:**
+- Explicit "When to use" sections for each tool
+- Sequencing requirements (e.g., "Always call searchCryptoCoins first")
+- Default behaviors when user input is ambiguous
+
+**Structured Workflows:**
+- Phase-based execution (Research: Phase 1 → Phase 2 → Stop)
+- Loop prevention (explicit termination conditions)
+- Progress tracking (completed queries, current phase)
+
+**Output Formatting:**
+- JSON structure specifications
+- Required fields documentation
+- Error handling guidance
+
+**Domain Expertise:**
+- Role definition ("You are an expert research agent")
+- Goal clarity ("Your goal is to research topics thoroughly")
+- Conciseness requirements ("Keep your responses concise and helpful")
+
+---
+
+## Summary
+
+This documentation catalogs **100+ AI prompts** across the Mastra framework:
+
+**By Category:**
+- **Evaluation Scorers** (11 types): 30+ prompts for assessing LLM outputs
+- **Agent Builder** (3 systems): Workflow creation, task planning, tool summarization
+- **Core Framework** (2 systems): Security detection, relevance scoring
+- **Examples & Templates** (30+ agents): Domain-specific implementations
+
+**Key Insights:**
+1. **Systematic Evaluation**: Comprehensive scoring system for all aspects of AI output quality
+2. **Structured Workflows**: Phase-based execution with explicit termination conditions
+3. **Security First**: Built-in prompt injection and jailbreak detection
+4. **Tool Orchestration**: Explicit guidance for when and how to use tools
+5. **Domain Adaptation**: Specialized prompts for coding, research, document processing, and data analytics
+
+For specific prompt implementations, refer to the documented file locations throughout this guide.
